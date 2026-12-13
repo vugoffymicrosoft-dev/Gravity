@@ -1,0 +1,35 @@
+name: Gravity macOS
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            label: ARM64
+          - runner: macos-15-intel
+            arch: x86_64
+            label: Intel
+    runs-on: ${{ matrix.runner }}
+    env:
+      GRAVITY_CLIENT_ID: ${{ vars.GRAVITY_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test "$(uname -m)" = '${{ matrix.arch }}'
+          unzip -q Gravity-source.zip
+          rustup update stable
+          rustup default stable
+          bash build_macos.sh ${{ matrix.arch }}
+          ditto -c -k --keepParent dist/${{ matrix.label }}/Gravity.app dist/Gravity-${{ matrix.label }}.app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gravity-${{ matrix.label }}
+          if-no-files-found: error
+          path: |
+            dist/*.app.zip
+            dist/*.dmg
