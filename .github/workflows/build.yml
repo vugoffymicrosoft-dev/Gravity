@@ -1,5 +1,8 @@
 name: Gravity macOS
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths: ['GravityMac.zip']
 permissions:
   contents: read
 jobs:
@@ -8,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-latest
             arch: arm64
             label: ARM64
           - runner: macos-15-intel
@@ -17,13 +20,15 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       GRAVITY_CLIENT_ID: ${{ vars.GRAVITY_CLIENT_ID }}
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
     steps:
       - uses: actions/checkout@v4
       - run: |
           test "$(uname -m)" = '${{ matrix.arch }}'
-          unzip -q Gravity-source.zip
+          unzip -q GravityMac.zip
           rustup update stable
           rustup default stable
+          cargo test --locked --release -p gravity-launcher gravity_macos::
           bash build_macos.sh ${{ matrix.arch }}
           ditto -c -k --keepParent dist/${{ matrix.label }}/Gravity.app dist/Gravity-${{ matrix.label }}.app.zip
       - uses: actions/upload-artifact@v4
